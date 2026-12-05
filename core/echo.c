@@ -11,7 +11,7 @@ int parse_echo(const char* data, Command* out){
 
     size_t prefix_len = strlen("echo ");
 
-    char* text[strlen(data) - prefix_len + 1];
+    char text[strlen(data) - prefix_len + 1];
     
     strcpy(text, data + prefix_len);
 
@@ -19,7 +19,9 @@ int parse_echo(const char* data, Command* out){
 
     if (strcmp(tokenized_text, "-env")){
         out->argc++;
-        out->argv = tokenized_text;
+        out->argv->data =  tokenized_text;
+        out->argv->len  =  strlen(tokenized_text);
+        return 1;
     }
 
     out->argc++;
