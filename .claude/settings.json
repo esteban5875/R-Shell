@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find mvp *)"
+    ],
+    "additionalDirectories": [
+      "/home/mrstar/R-Shell"
+    ]
+  }
+}

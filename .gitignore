@@ -1,3 +1,19 @@
-/.vscode
-out
+# Editor
+.vscode/
+
+# Dependencies
+node_modules/
+
+# Build output
+out/
+dist/
+*.tsbuildinfo
+
+# C++ build artifacts
+*.o
+*.out
 rshell
+
+# Logs / OS
+*.log
+.DS_Store
