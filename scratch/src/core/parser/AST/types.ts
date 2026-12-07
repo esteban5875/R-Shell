@@ -3,6 +3,7 @@ export enum Types {
     INT    = "INT",
     FLOAT  = "FLOAT",
     WORD   = "WORD",
+    PATH   = "PATH",
     NULL   = "NULL"
 }
 
@@ -11,3 +12,7 @@ export type Value = {
     data: any
 }
 
+export type Flag = {
+    name: string,
+    data: string | null
+}
