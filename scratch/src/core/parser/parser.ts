@@ -11,13 +11,11 @@ export type ParseError = {
 
 export type ParseResult = {
     root:   Nodes.Ptr       
-    errors: ParseError[]
 }
 
 export class Parser {
     private lexer:  Lexer
     private arena:  Arena
-    private errors: ParseError[] = []
 
     constructor(lexer: Lexer, arena: Arena = new Arena()) {
         this.lexer = lexer
