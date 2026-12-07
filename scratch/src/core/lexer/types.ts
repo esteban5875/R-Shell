@@ -30,7 +30,7 @@ export const TokenPatterns: Record<TokenType, readonly (string | RegExp)[]> = {
   [TokenType.FLOAT]:             [/^[+-]?(?:\d+\.\d+|\.\d+)$/],
   [TokenType.INT]:               [/^[+-]?\d+$/],
   [TokenType.FLAG]:              [/^--?[a-zA-Z][\w-]*(?:=[^\s|&;()<>]+)?$/],
-  [TokenType.PATH]:              [/^(?:~|\.\.?|\/)?(?:[\w.-]+\/)+[\w.-]*$|^\.\.?$/],
+  [TokenType.PATH]:              [/^(?:~|\.\.?)?(?:\/[\w.-]+)+\/?$|^(?:~|\.\.?|\/)\/?$|^(?:[\w.-]+\/)+[\w.-]*$|^\.\.?$/],
   [TokenType.WORD]:              [/^[a-z]+\d*$/i],
   [TokenType.NULL]:              [/^(?:NULL)$/],
   [TokenType.UNKNOWN]:           [/^[^\s]+/]

@@ -1,7 +1,7 @@
 import {Value} from './types.ts'
 import { AST_NODE, Ptr } from './block.ts'
 
-export enum Operators {
+enum Operators {
     OR          =   "||", 
     AND         =   "&&",
     CMP         =   "==",

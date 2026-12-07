@@ -1,4 +1,4 @@
-export enum Types {
+enum Types {
     STRING = "STRING",
     INT    = "INT",
     FLOAT  = "FLOAT",

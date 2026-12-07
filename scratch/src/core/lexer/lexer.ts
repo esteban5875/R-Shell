@@ -11,14 +11,17 @@ export class Lexer {
     }
     
     private Tokenize = (): void => {
-        const Segmenter = new Intl.Segmenter("es", {granularity: "word"});
-        const Segmented = Array.from(Segmenter.segment(this.Input));
+        // Order matters: newline, whitespace, flags (with =value), multi-char
+        // operators, single delimiters, then any run of ordinary characters
+        // (words, numbers, paths such as ~/a/b, ./x, ../y, /etc/hosts).
         
-        for (const segment of Segmented) {
+        const Scanner = /\r?\n|[ \t]+|--?[a-zA-Z][\w-]*(?:=[^\s|&;()<>"]+)?|\|\||&&|!=|==|>=|<=|[=<>|()"]|[^\s"()|&<>=]+|./g;
+
+        for (const match of this.Input.matchAll(Scanner)) {
             this.TokenStream.push(
                 {
-                    data: segment.segment,
-                    type: lexerTypes.identifyToken(segment.segment)
+                    data: match[0],
+                    type: lexerTypes.identifyToken(match[0])
                 }
             )
         }
