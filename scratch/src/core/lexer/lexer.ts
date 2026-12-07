@@ -31,7 +31,15 @@ export class Lexer {
         return this.TokenStream.at(this.Token_Pos);
     }    
 
-    public next     = (): void => {
+    public peek = () : lexerTypes.Token | undefined => {
+        return this.TokenStream.at(this.Token_Pos + 1)
+    }
+
+    public expect = (Token: lexerTypes.TokenType) => {
+        return this.current()?.type === Token;
+    }
+
+    public next = (): void => {
         this.Token_Pos++;
     }
 
