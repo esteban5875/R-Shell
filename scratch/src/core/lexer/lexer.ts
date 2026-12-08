@@ -25,10 +25,17 @@ export class Lexer {
                 }
             )
         }
+
+        if (this.TokenStream.at(-1)?.type !== lexerTypes.TokenType.EOF) {
+            this.TokenStream.push({
+                data: 'EOF',
+                type: lexerTypes.TokenType.EOF
+            })
+        }
     }    
 
     public current = (): lexerTypes.Token | undefined => {
-        return this.TokenStream.at(this.Token_Pos);
+        return this.TokenStream[this.Token_Pos];
     }    
 
     public peek = () : lexerTypes.Token | undefined => {

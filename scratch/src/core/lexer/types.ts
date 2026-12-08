@@ -14,7 +14,8 @@ export enum TokenType {
     STRING_DELIM        = 'STRING_DELIM',
     PARENTHESIS_OPEN    = 'PARENTHESIS_OPEN',
     PARENTHESIS_CLOSE   = 'PARENTHESIS_CLOSE',
-    UNKNOWN             = 'UNKNOWN'
+    UNKNOWN             = 'UNKNOWN',
+    EOF                 = 'EOF'
 }
 
 export const TokenPatterns: Record<TokenType, readonly (string | RegExp)[]> = {
@@ -33,7 +34,8 @@ export const TokenPatterns: Record<TokenType, readonly (string | RegExp)[]> = {
   [TokenType.PATH]:              [/^(?:~|\.\.?)?(?:\/[\w.-]+)+\/?$|^(?:~|\.\.?|\/)\/?$|^(?:[\w.-]+\/)+[\w.-]*$|^\.\.?$/],
   [TokenType.WORD]:              [/^[a-z]+\d*$/i],
   [TokenType.NULL]:              [/^(?:NULL)$/],
-  [TokenType.UNKNOWN]:           [/^[^\s]+/]
+  [TokenType.UNKNOWN]:           [/^[^\s]+/],
+  [TokenType.EOF]:               []
 } as const;
 
 export type Token = {
