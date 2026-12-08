@@ -253,6 +253,11 @@ export class Parser {
             throw new TypeError(`Expected 'else' but instead got ${this.lexer.current()?.type}`)
         }
         
+        // An else must hang off a finished If; it may in turn parent another If (`else if`)
+        if (!(this.arena.get(parent) instanceof Nodes.If)) {
+            throw new TypeError(`'else' must have an 'if' as its parent`)
+        }
+
         this.lexer.next()
         this.skip_whitespace()
 
