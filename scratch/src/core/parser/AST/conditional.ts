@@ -1,11 +1,11 @@
 import { AST_NODE, Actions, Ptr} from "./block.ts"
 
 export class If extends AST_NODE {
-    public Parent: Ptr | null;
+    public Parent: Ptr;
     public Action: Actions;
     public Condition: Ptr;
 
-    constructor(action: Actions, condition: Ptr, parent: Ptr | null) {
+    constructor(action: Actions, condition: Ptr, parent: Ptr) {
         super();
         this.Parent = parent;
         this.Action = action;

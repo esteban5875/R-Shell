@@ -4,10 +4,6 @@ import { Token, TokenType, identifyToken } from '../lexer/types.ts'
 import { Arena } from '../memory_sim/pool.ts'
 import { Value } from './AST/types.ts';
 
-export enum Global {
-    Global = "GLOBAL"
-}
-
 export type ParseError = {
     message: string
     token:   Token | undefined
@@ -28,7 +24,26 @@ export class Parser {
     }
 
     public parse = (): ParseResult => {
-        throw new Error('not implemented')
+        // Every top-level statement lives in the Program's statements[], so its address is their parent
+        const programPtr = this.arena.reserve()
+        const statements: Nodes.Ptr[] = []
+
+        while (true) {
+            while (this.lexer.expect(TokenType.NEWLINE) || this.lexer.expect(TokenType.WHITESPACE)) {
+                this.lexer.next()
+            }
+
+            if (this.lexer.expect(TokenType.EOF)) break
+
+            statements.push(this.parse_command(programPtr))
+
+            this.skip_whitespace()
+            if (!this.lexer.expect(TokenType.NEWLINE) && !this.lexer.expect(TokenType.EOF)) {
+                throw new TypeError(`Expected end of statement but instead got ${this.lexer.current()?.type}`)
+            }
+        }
+
+        return { root: this.arena.set(programPtr, new Nodes.Program(statements)) }
     }
 
     private parse_word = (): Value => {
@@ -71,18 +86,25 @@ export class Parser {
 
     private parse_string = (): Value => {
         if(this.lexer.expect(TokenType.STRING_DELIM)){
+            // Skip the opening delimiter; it is not part of the string's data
+            this.lexer.next()
+
             let string_data = ""
             let closed      = false
             while (!closed) {
-                if (this.lexer.peek()?.type === TokenType.EOF && !closed) {
+                const token = this.lexer.current()
+
+                if (token === undefined || token.type === TokenType.EOF) {
                     throw new TypeError("String not closed.")
                 }
 
-                if (this.lexer.current()?.type === TokenType.STRING_DELIM) {
-                    closed = true;
+                if (token.type === TokenType.STRING_DELIM) {
+                    closed = true
+                }
+                else {
+                    string_data += token.data
                 }
 
-                string_data += this.lexer.current()?.data ?? "";
                 this.lexer.next()
             }
 
@@ -206,7 +228,7 @@ export class Parser {
         return new Nodes.Expression(val_a, val_b, operator, null)
     }
 
-    private parse_if = (parent: Nodes.Ptr | Global.Global): Nodes.Ptr => {
+    private parse_if = (parent: Nodes.Ptr): Nodes.Ptr => {
         if (!this.lexer.expect(TokenType.RESERVED_WORD) || this.lexer.current()?.data !== 'if') {
             throw new TypeError(`Expected 'if' but instead got ${this.lexer.current()?.type}`)
         }
@@ -223,7 +245,7 @@ export class Parser {
         const action = this.parse_command(ifPtr)
         this.last_if = ifPtr
 
-        return this.arena.set(ifPtr, new Nodes.If({ Nodes: [action] }, condPtr, parent === Global.Global ? null : parent))
+        return this.arena.set(ifPtr, new Nodes.If({ Nodes: [action] }, condPtr, parent))
     }
 
     private parse_else = (parent: Nodes.Ptr): Nodes.Ptr => {
@@ -272,8 +294,8 @@ export class Parser {
         return new Nodes.Flag(raw.slice(0, eq), value)
     }
 
-    // A single command, stopping at a PIPE without consuming it
-    private parse_stage = (): Nodes.Ptr => {
+    // A single command copy (Parent not set yet), stopping at a PIPE without consuming it
+    private parse_stage = (): Nodes.Command => {
         if (!this.lexer.expect(TokenType.BUILT_IN) && !this.lexer.expect(TokenType.WORD)) {
             throw new TypeError(`Expected command but instead got ${this.lexer.current()?.type}`)
         }
@@ -291,12 +313,11 @@ export class Parser {
             this.skip_whitespace()
         }
 
-        return this.arena.alloc(new Nodes.Command(word, args))
+        return new Nodes.Command(word, args)
     }
 
-    // `a | b | c` -> Pipe([a, b, c]); a lone command is returned as is
     // A statement: `if <expr> <statement>`, `else <statement>`, or a command / pipe
-    private parse_command = (parent: Nodes.Ptr | Global.Global = Global.Global): Nodes.Ptr => {
+    private parse_command = (parent: Nodes.Ptr): Nodes.Ptr => {
         if (this.lexer.expect(TokenType.RESERVED_WORD)) {
             switch (this.lexer.current()?.data) {
                 case 'if':
@@ -312,12 +333,19 @@ export class Parser {
             }
         }
 
+        this.last_if = null   // a plain command ends any pending if/else pairing
         const first = this.parse_stage()
-        return this.lexer.expect(TokenType.PIPE) ? this.parse_pipe(first) : first
+        return this.lexer.expect(TokenType.PIPE)
+            ? this.parse_pipe(first, parent)
+            : this.commit_command(first, parent)
     }
 
-    private parse_pipe = (first: Nodes.Ptr): Nodes.Ptr => {
-        const stages: Nodes.Ptr[] = [first]
+    private commit_command = (command: Nodes.Command, parent: Nodes.Ptr): Nodes.Ptr =>
+        this.arena.set(this.arena.reserve(), new Nodes.Command(command.word, command.args, parent))
+
+    // `a | b | c` -> Pipe([a, b, c]); the stages' parent is the Pipe
+    private parse_pipe = (first: Nodes.Command, parent: Nodes.Ptr): Nodes.Ptr => {
+        const stages: Nodes.Command[] = [first]
 
         while (this.lexer.expect(TokenType.PIPE)) {
             this.lexer.next()
@@ -325,7 +353,10 @@ export class Parser {
             stages.push(this.parse_stage())
         }
 
-        return this.arena.alloc(new Nodes.Pipe(stages))
+        const pipePtr = this.arena.reserve()
+        const ptrs    = stages.map(stage => this.commit_command(stage, pipePtr))
+
+        return this.arena.set(pipePtr, new Nodes.Pipe(ptrs, parent))
     }
 
 }
