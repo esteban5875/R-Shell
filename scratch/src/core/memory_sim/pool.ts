@@ -10,6 +10,19 @@ export class Arena {
     return ptr;
   }
   
+  // Claims an address without storing a node yet, so children can be built with it as Parent
+  public reserve(): Ptr {
+    this.pool.push(null);
+    return this.pool.length - 1;
+  }
+
+  // Commits a finished node into a reserved address
+  public set<T extends AST_NODE>(ptr: Ptr, node: T): Ptr {
+    node.addr = ptr;
+    this.pool[ptr] = node;
+    return ptr;
+  }
+
   public get<T extends AST_NODE>(ptr: Ptr): T | null {
     return (this.pool[ptr] as T) ?? null;
   }

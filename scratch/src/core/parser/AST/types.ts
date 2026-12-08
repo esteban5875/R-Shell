@@ -5,6 +5,7 @@ export enum ValueTypes {
     INT    = "INT",
     FLOAT  = "FLOAT",
     WORD   = "WORD",
+    REFERENCE = "REFERENCE",
     PATH   = "PATH",
     NULL   = "NULL"
 }
@@ -22,9 +23,9 @@ export class Value extends AST_NODE {
 
 export class Flag extends AST_NODE {
     name: string
-    data: string | null
+    data: Value | null
 
-    constructor(name: string, data:string | null) {
+    constructor(name: string, data:Value | null) {
         super()
         this.name = name
         this.data = data

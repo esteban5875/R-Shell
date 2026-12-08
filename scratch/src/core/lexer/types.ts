@@ -9,6 +9,7 @@ export enum TokenType {
     INT                 = 'INT',
     FLOAT               = 'FLOAT',
     NULL                = 'NULL',
+    REFERENCE           = 'REFERENCE',
     FLAG                = 'FLAG',
     PATH                = 'PATH',
     STRING_DELIM        = 'STRING_DELIM',
@@ -34,6 +35,7 @@ export const TokenPatterns: Record<TokenType, readonly (string | RegExp)[]> = {
   [TokenType.PATH]:              [/^(?:~|\.\.?)?(?:\/[\w.-]+)+\/?$|^(?:~|\.\.?|\/)\/?$|^(?:[\w.-]+\/)+[\w.-]*$|^\.\.?$/],
   [TokenType.WORD]:              [/^[a-z]+\d*$/i],
   [TokenType.NULL]:              [/^(?:NULL)$/],
+  [TokenType.REFERENCE]:         [/^\$[A-Z_][A-Z0-9_]*$/],
   [TokenType.UNKNOWN]:           [/^[^\s]+/],
   [TokenType.EOF]:               []
 } as const;
