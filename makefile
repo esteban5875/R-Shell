@@ -1,30 +1,41 @@
-CC      = gcc
-CFLAGS  = -g -Wall -Wextra -fsanitize=address,undefined -Iinclude
-TARGET  = main
+CC      = musl-gcc
+CFLAGS  = -g -Wall -Wextra -Iinclude -MMD -MP
+LDFLAGS = -static
 
-SRCDIR  = core
+SRCDIR  = src
 OBJDIR  = out
+TARGET  = $(OBJDIR)/main
 
-# Every .c file in core/ except main.c is compiled to its own object file in out/.
+# Every .c file in src/ except main.c is compiled to its own object file in out/.
 SRCS    = $(filter-out $(SRCDIR)/main.c, $(wildcard $(SRCDIR)/*.c))
 OBJS    = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(SRCS))
-HEADERS = $(wildcard include/*.h)
+DEPS    = $(OBJS:.o=.d)
 
-.PHONY: run build clean
+IMAGE = distro-dev
+KVM   = $(if $(wildcard /dev/kvm),--device /dev/kvm)
 
-run: build
-	./$(TARGET)
+.DEFAULT_GOAL := all
+.PHONY: all shell clean image
 
-build: $(TARGET)
+all:
+	@echo "TODO"
 
-$(TARGET): main.c $(OBJS) $(HEADERS)
-	$(CC) $(CFLAGS) -o $@ main.c $(OBJS)
+shell: $(TARGET)
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.c $(HEADERS) | $(OBJDIR)
+$(TARGET): $(SRCDIR)/main.c $(OBJS) | $(OBJDIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCDIR)/main.c $(OBJS)
+
+$(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJDIR):
 	mkdir -p $@
 
 clean:
-	rm -f $(TARGET) $(OBJDIR)/*.o
+	rm -rf $(OBJDIR)
+
+
+image:
+	docker build -t $(IMAGE) .
+	docker run --rm -it $(KVM) -v "$(CURDIR)":/work:ro $(IMAGE) sh scripts/boot.sh || echo "error: image failed (see output above)"
+-include $(DEPS)
