@@ -1,5 +1,8 @@
 #pragma once
 
+#include <regex.h>
+#include <stddef.h>
+
 typedef enum {
     WORD,
     PIPE,
@@ -8,35 +11,26 @@ typedef enum {
     STRING,
     INT,
     FLOAT,
-    STRING,
     PATH,
     CHAR,
     FLAG,
+    REFERENCE,
     WHITESPACE,
     UNKNOWN
 } TokenTypeName;
 
-typedef struct Token Token; 
-
-struct Token {
+typedef struct {
     const char*    data;
     size_t         len;
     TokenTypeName  type;
-    Token*         next;
-};
-
-typedef struct {
-    Token *head;
-    Token *tail;
-} TokenStream;
+} Token;
 
 
 typedef struct {
     const TokenTypeName name;
-    const char*         nameString;
     const char*         pattern;
     regex_t             re;
 } TokenPattern;
 
-int Match(const char* data);
-int Divide(const char* data);
+int Tokenize(char data[], Token* out_stream);
+
