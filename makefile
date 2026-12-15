@@ -1,41 +1,54 @@
 CC      = musl-gcc
-CFLAGS  = -g -Wall -Wextra -Iinclude -MMD -MP
+CFLAGS  = -g -Wall -Wextra -I$(SRCDIR)/include -MMD -MP
 LDFLAGS = -static
 
 SRCDIR  = src
 OBJDIR  = out
 TARGET  = $(OBJDIR)/main
 
-# Every .c file in src/ except main.c is compiled to its own object file in out/.
-SRCS    = $(filter-out $(SRCDIR)/main.c, $(wildcard $(SRCDIR)/*.c))
+# Every .c file under src/ (including subdirectories) except main.c is
+# compiled to its own object file under out/, mirroring the src/ layout.
+SRCS    = $(filter-out $(SRCDIR)/main.c, $(shell find $(SRCDIR) -name '*.c'))
 OBJS    = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(SRCS))
 DEPS    = $(OBJS:.o=.d)
 
-IMAGE = distro-dev
-KVM   = $(if $(wildcard /dev/kvm),--device /dev/kvm)
-
 .DEFAULT_GOAL := all
-.PHONY: all shell clean image
+.PHONY: all shell clean setup run
 
-all:
-	@echo "TODO"
+all: shell
 
 shell: $(TARGET)
 
-$(TARGET): $(SRCDIR)/main.c $(OBJS) | $(OBJDIR)
+$(TARGET): $(SRCDIR)/main.c $(OBJS)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCDIR)/main.c $(OBJS)
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)
+$(OBJDIR)/%.o: $(SRCDIR)/%.c
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
-
-$(OBJDIR):
-	mkdir -p $@
 
 clean:
 	rm -rf $(OBJDIR)
 
+# Install the toolchain and test environment locally (Debian/Ubuntu).
+# This is what the Dockerfile's RUN steps used to do inside the image.
+# Ubuntu has no linux-image-amd64 (that is Debian's name); it uses linux-image-generic.
+KERNEL_PKG = $(if $(findstring Ubuntu,$(shell . /etc/os-release && echo $$NAME)),linux-image-generic,linux-image-amd64)
 
-image:
-	docker build -t $(IMAGE) .
-	docker run --rm -it $(KVM) -v "$(CURDIR)":/work:ro $(IMAGE) sh scripts/boot.sh || echo "error: image failed (see output above)"
+setup:
+	sudo apt-get update
+	
+	sudo apt-get install -y --no-install-recommends build-essential musl musl-dev musl-tools curl ca-certificates qemu-system-x86 cpio gzip $(KERNEL_PKG)
+	
+	command -v cargo >/dev/null || (curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain stable)	
+	
+	"$$HOME/.cargo/bin/rustup" target add x86_64-unknown-linux-musl
+	@# Sanity checks: fail if anything is missing
+	ls /boot/vmlinuz-*
+	musl-gcc --version
+	
+	"$$HOME/.cargo/bin/cargo" --version
+	qemu-system-x86_64 --version
+run: setup
+	sudo sh scripts/boot.s
 -include $(DEPS)

@@ -1,7 +1,4 @@
 #!/bin/sh
-
-#Runs inside image
-
 set -eu
 
 B=/tmp/build
