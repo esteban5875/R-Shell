@@ -6,6 +6,7 @@
 #include <sys/reboot.h>
 
 #include "./include/error.h"
+#include "./include/tokens.h"
 
 #define COMMAND_STRING_INITIAL_SIZE 128
 #define POSSIBLE_ERRORS (sizeof(ERROR_LOOKUP_TABLE) / sizeof(ERROR_LOOKUP_TABLE[0]))

@@ -8,7 +8,6 @@ typedef enum {
     PIPE,
     OPERATOR,
     EVAL,
-    STRING,
     INT,
     FLOAT,
     PATH,
@@ -32,5 +31,6 @@ typedef struct {
     regex_t             re;
 } TokenPattern;
 
-int Tokenize(char data[], Token* out_stream);
+extern TokenPattern TokenTypes[];
 
+int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table);

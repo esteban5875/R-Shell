@@ -5,15 +5,18 @@ LDFLAGS = -static
 SRCDIR  = src
 OBJDIR  = out
 TARGET  = $(OBJDIR)/main
+TESTS   = $(OBJDIR)/run_tests
 
-# Every .c file under src/ (including subdirectories) except main.c is
+# Every .c file under src/ (including subdirectories) except main.c and src/tests/ is
 # compiled to its own object file under out/, mirroring the src/ layout.
-SRCS    = $(filter-out $(SRCDIR)/main.c, $(shell find $(SRCDIR) -name '*.c'))
+SRCS    = $(filter-out $(SRCDIR)/main.c, $(shell find $(SRCDIR) -name '*.c' -not -path '$(SRCDIR)/tests/*'))
 OBJS    = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(SRCS))
-DEPS    = $(OBJS:.o=.d)
+TEST_SRCS = $(shell find $(SRCDIR)/tests -name '*.c')
+TEST_OBJS = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(TEST_SRCS))
+DEPS    = $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
 .DEFAULT_GOAL := all
-.PHONY: all shell clean setup run
+.PHONY: all shell clean setup run test
 
 all: shell
 
@@ -22,6 +25,15 @@ shell: $(TARGET)
 $(TARGET): $(SRCDIR)/main.c $(OBJS)
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCDIR)/main.c $(OBJS)
+
+$(TEST_OBJS): CFLAGS += -I$(SRCDIR)/tests
+
+test: $(TESTS)
+	./$(TESTS)
+
+$(TESTS): $(TEST_OBJS) $(OBJS)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(TEST_OBJS) $(OBJS)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(@D)
