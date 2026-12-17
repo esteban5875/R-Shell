@@ -49,7 +49,55 @@ static int compile_regex(TokenPattern* regex_table){
     return regex_compilation;
 }
 
-int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
+static const Token END_TOKEN = { NULL, 0, UNKNOWN };
+
+Token peek(const TokenStream* ts){
+    return peek_at(0, ts);
+}
+
+
+Token peek_at(int index, const TokenStream* ts){
+    if (ts == NULL || ts->tokens == NULL) return END_TOKEN;
+
+    long target = (long) ts->pos + index;
+    if (target < 0 || (size_t) target >= ts->token_count) return END_TOKEN;
+
+    return ts->tokens[target];
+}
+
+void advance(TokenStream* ts){
+    if (ts == NULL || ts->pos >= ts->token_count) return;
+    ts->pos++;
+}
+
+
+int expect(const Token expected, const TokenStream* ts){
+    Token current = peek(ts);
+
+    if (current.data == NULL) return 0;
+    if (current.type != expected.type) return 0;
+
+    if (expected.data != NULL){
+        return current.len == expected.len &&
+               strncmp(current.data, expected.data, expected.len) == 0;
+    }
+
+    return 1;
+}
+
+void free_tokenstream(TokenStream* ts){
+    if (ts == NULL) return;
+    free(ts->tokens);
+    ts->tokens      = NULL;
+    ts->token_count = 0;
+    ts->pos         = 0;
+}
+
+int Lexer(char* data, TokenStream* tokenstream_out, TokenPattern* regex_table){
+    tokenstream_out->tokens      = NULL;
+    tokenstream_out->token_count = 0;
+    tokenstream_out->pos         = 0;
+
     int regex_compile = compile_regex(regex_table);
 
     if (regex_compile != 0){
@@ -105,8 +153,15 @@ int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
         tokenstream_pos++;
     }
 
-    memcpy(tokenstream_out, tokenstream, tokenstream_pos * sizeof(Token));
-    free(tokenstream);
+    tokenstream_out->tokens             = tokenstream;
+    tokenstream_out->token_count        = tokenstream_pos;
+    tokenstream_out->pos                = 0;
+    tokenstream_out->advance_method     = advance;
+    tokenstream_out->expect_method      = expect;
+    tokenstream_out->peek_at_method     = peek_at;
+    tokenstream_out->peek_method        = peek;
+
+
     free_regex(regex_table, TABLE_SIZE);
 
     return (int) tokenstream_pos;
