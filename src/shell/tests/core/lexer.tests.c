@@ -37,8 +37,8 @@ static int run_lexer_case(const char* name, const char* input,
 
     int rc = Lexer(buffer, out, TokenTypes);
 
-    if (rc != 0){
-        printf("  FAIL [%s] Lexer returned %d, expected 0\n", name, rc);
+    if (rc < 0 || (size_t) rc != count){
+        printf("  FAIL [%s] Lexer returned %d, expected token count %zu\n", name, rc, count);
         return 1;
     }
 
@@ -90,28 +90,23 @@ int run_lexer_tests(void){
 
     printf("Running Lexer unit tests...\n");
 
-    LEXER_CASE("single word",       "ls",               {"ls", WORD});
-    LEXER_CASE("several words",     "echo hello world", {"echo", WORD}, {"hello", WORD}, {"world", WORD});
-    LEXER_CASE("flag short",        "-l",               {"-l", FLAG});
-    LEXER_CASE("flag long",         "--help",           {"--help", FLAG});
-    LEXER_CASE("pipe",              "|",                {"|", PIPE});
-    LEXER_CASE("operator ||",       "||",               {"||", OPERATOR});   
-    LEXER_CASE("operator &&",       "&&",               {"&&", OPERATOR});
-    LEXER_CASE("operator ==",       "==",               {"==", OPERATOR});
-    LEXER_CASE("eval arrow",        "->",               {"->", EVAL});       
-    LEXER_CASE("absolute path",     "/usr/bin",         {"/usr/bin", PATH});
-    LEXER_CASE("relative path",     "./a.out",          {"./a.out", PATH});
-    LEXER_CASE("home path",         "~",                {"~", PATH});
-    LEXER_CASE("reference",         "$HOME",            {"$HOME", REFERENCE});
-    LEXER_CASE("integer",           "42",               {"42", INT});
-    LEXER_CASE("float",             "3.14",             {"3.14", FLOAT});   
-    LEXER_CASE("char",              "'a'",              {"'a'", CHAR});
-    LEXER_CASE("unknown",           "@",                {"@", UNKNOWN});
+    LEXER_CASE("single word",       "ls",                   {"ls", WORD});
+    LEXER_CASE("several words",     "echo hello world",     {"echo", WORD}, {"hello", WORD}, {"world", WORD});
+    LEXER_CASE("flag short",        "-l",                   {"-l", FLAG});
+    LEXER_CASE("flag long",         "--help",               {"--help", FLAG});
+    LEXER_CASE("pipe",              "|",                    {"|", PIPE});  
+    LEXER_CASE("absolute path",     "/usr/bin",             {"/usr/bin", PATH});
+    LEXER_CASE("relative path",     "./a.out",              {"./a.out", PATH});
+    LEXER_CASE("home path",         "~",                    {"~", PATH});
+    LEXER_CASE("integer",           "42",                   {"42", INT});
+    LEXER_CASE("reference",         "$HOME",                {"$HOME", REFERENCE});
+    LEXER_CASE("float",             "3.14",                 {"3.14", FLOAT});   
+    LEXER_CASE("assign",            "export $HOME = 4",     {"export", WORD}, {"$HOME", REFERENCE}, {"=", ASSIGN}, {"4", INT});
+    LEXER_CASE("char",              "'a'",                  {"'a'", CHAR});
+    LEXER_CASE("unknown",           "@",                    {"@", UNKNOWN});
     failed += run_lexer_case("empty input", "", NULL, 0); total++;      
     LEXER_CASE("pipeline",          "ls -l | grep foo",
                {"ls", WORD}, {"-l", FLAG}, {"|", PIPE}, {"grep", WORD}, {"foo", WORD});
-    LEXER_CASE("mixed",             "cat /etc/hosts && echo $USER",
-               {"cat", WORD}, {"/etc/hosts", PATH}, {"&&", OPERATOR}, {"echo", WORD}, {"$USER", REFERENCE});
 
     printf("Lexer tests: %d case(s), %d failed check(s)\n", total, failed);
 

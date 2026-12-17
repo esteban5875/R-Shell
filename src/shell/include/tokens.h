@@ -6,13 +6,12 @@
 typedef enum {
     WORD,
     PIPE,
-    OPERATOR,
-    EVAL,
     INT,
     FLOAT,
     PATH,
     CHAR,
     FLAG,
+    ASSIGN,
     REFERENCE,
     WHITESPACE,
     UNKNOWN

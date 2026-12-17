@@ -5,17 +5,17 @@
 #include <stdio.h>
 
 #include "../include/tokens.h"
+#include "../include/error.h"
 
 #define INITIAL_TOKEN_CAPACITY 128
 #define TABLE_SIZE (sizeof(TokenTypes) / sizeof(TokenTypes[0]))
 
 TokenPattern TokenTypes[] = {
-    {EVAL,       "^->",                                                  {0}},
-    {OPERATOR,   "^(==|!=|<=|>=|<|>|&&|\\|\\|)",                         {0}},   
     {PIPE,       "^\\|",                                                 {0}},   
     {PATH,       "^(~|[A-Za-z0-9_.-]+)?(/[A-Za-z0-9_.-]*)+",             {0}},   
     {REFERENCE,  "^\\$[A-Z]+",                                           {0}},   
-    {FLAG,       "^--?",                                                 {0}},   
+    {FLAG,       "^--?",                                                 {0}}, 
+    {ASSIGN,     "^\\=",                                                 {0}},  
     {FLOAT,      "^[0-9]+\\.[0-9]+",                                     {0}},   
     {PATH,       "^(~|[A-Za-z0-9_]*\\.[A-Za-z0-9_.-]*)",                 {0}},  
     {INT,        "^[0-9]+",                                              {0}},   
@@ -53,7 +53,7 @@ int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
     int regex_compile = compile_regex(regex_table);
 
     if (regex_compile != 0){
-        return regex_compile;
+        return LEXER_ERROR;
     }
 
     char* token = strtok(data, " ");
@@ -64,7 +64,7 @@ int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
     if(tokenstream == NULL){
         perror("Error allocating token stream.");
         free_regex(regex_table, TABLE_SIZE);
-        return 1;
+        return LEXER_ERROR;
     }
 
     while(token != NULL){
@@ -76,7 +76,7 @@ int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
                 perror("Error reallocating token stream.");
                 free(tokenstream);
                 free_regex(regex_table, TABLE_SIZE);
-                return 1;
+                return LEXER_ERROR;
             }
 
             tokenstream = tmp;
@@ -109,5 +109,5 @@ int Lexer(char* data, Token* tokenstream_out, TokenPattern* regex_table){
     free(tokenstream);
     free_regex(regex_table, TABLE_SIZE);
 
-    return 0;
+    return (int) tokenstream_pos;
 }

@@ -1,32 +1,34 @@
 CC      = musl-gcc
-CFLAGS  = -g -Wall -Wextra -I$(SRCDIR)/include -MMD -MP
+CFLAGS  = -g -Wall -Wextra -I$(SHELLDIR)/include -MMD -MP
 LDFLAGS = -static
 
 SRCDIR  = src
+SHELLDIR = $(SRCDIR)/shell
 OBJDIR  = out
 TARGET  = $(OBJDIR)/main
 TESTS   = $(OBJDIR)/run_tests
 
-# Every .c file under src/ (including subdirectories) except main.c and src/tests/ is
-# compiled to its own object file under out/, mirroring the src/ layout.
-SRCS    = $(filter-out $(SRCDIR)/main.c, $(shell find $(SRCDIR) -name '*.c' -not -path '$(SRCDIR)/tests/*'))
+# Every .c file under src/shell/ (including subdirectories) except main.c and
+# src/shell/tests/ is compiled to its own object file under out/, mirroring the src/ layout.
+MAIN    = $(SHELLDIR)/main.c
+SRCS    = $(filter-out $(MAIN), $(shell find $(SHELLDIR) -name '*.c' -not -path '$(SHELLDIR)/tests/*'))
 OBJS    = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(SRCS))
-TEST_SRCS = $(shell find $(SRCDIR)/tests -name '*.c')
+TEST_SRCS = $(shell find $(SHELLDIR)/tests -name '*.c')
 TEST_OBJS = $(patsubst $(SRCDIR)/%.c, $(OBJDIR)/%.o, $(TEST_SRCS))
 DEPS    = $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
 .DEFAULT_GOAL := all
-.PHONY: all shell clean setup run test
+.PHONY: all shell clean setup run test new_ext make_pkg
 
 all: shell
 
 shell: $(TARGET)
 
-$(TARGET): $(SRCDIR)/main.c $(OBJS)
+$(TARGET): $(MAIN) $(OBJS)
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCDIR)/main.c $(OBJS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(MAIN) $(OBJS)
 
-$(TEST_OBJS): CFLAGS += -I$(SRCDIR)/tests
+$(TEST_OBJS): CFLAGS += -I$(SHELLDIR)/tests
 
 test: $(TESTS)
 	./$(TESTS)
@@ -41,6 +43,28 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 
 clean:
 	rm -rf $(OBJDIR)
+
+# Scaffold a new extension: make new_ext EXT=<ext>
+# Creates src/ext/<ext>/{main.cpp,core/,include/}, the same layout as cat and ls.
+EXTDIR = $(SRCDIR)/ext
+
+new_ext:
+	@test -n "$(EXT)" || { echo "usage: make new_ext EXT=<ext>"; exit 1; }
+	@case "$(EXT)" in *[!A-Za-z0-9_-]*|-*) echo "error: invalid extension name '$(EXT)'"; exit 1;; esac
+	@test ! -e "$(EXTDIR)/$(EXT)" || { echo "error: $(EXTDIR)/$(EXT) already exists"; exit 1; }
+	mkdir -p $(EXTDIR)/$(EXT)/core $(EXTDIR)/$(EXT)/include
+	touch $(EXTDIR)/$(EXT)/main.cpp
+
+# Scaffold a new package source in the mock server repository: make make_pkg PKG=<pkg>
+# Creates <pkg>/{main.cpp,core/,include/} under PKGDIR, same layout as new_ext.
+PKGDIR = $(SRCDIR)/pkg/mock-server/repository/source
+
+make_pkg:
+	@test -n "$(PKG)" || { echo "usage: make make_pkg PKG=<pkg>"; exit 1; }
+	@case "$(PKG)" in *[!A-Za-z0-9_-]*|-*) echo "error: invalid package name '$(PKG)'"; exit 1;; esac
+	@test ! -e "$(PKGDIR)/$(PKG)" || { echo "error: $(PKGDIR)/$(PKG) already exists"; exit 1; }
+	mkdir -p $(PKGDIR)/$(PKG)/core $(PKGDIR)/$(PKG)/include
+	touch $(PKGDIR)/$(PKG)/main.cpp
 
 # Install the toolchain and test environment locally (Debian/Ubuntu).
 # This is what the Dockerfile's RUN steps used to do inside the image.
@@ -62,5 +86,5 @@ setup:
 	"$$HOME/.cargo/bin/cargo" --version
 	qemu-system-x86_64 --version
 run: setup
-	sudo sh scripts/boot.s
+	sudo sh scripts/boot.sh
 -include $(DEPS)
