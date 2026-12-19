@@ -9,22 +9,6 @@
 #include "./include/tokens.h"
 
 #define COMMAND_STRING_INITIAL_SIZE 128
-#define POSSIBLE_ERRORS (sizeof(ERROR_LOOKUP_TABLE) / sizeof(ERROR_LOOKUP_TABLE[0]))
-
-static const Error ERROR_LOOKUP_TABLE[] = {
-    {COMMAND_ALLOCATION_ERROR, "Error allocating command."}
-};
-
-static size_t get_error_index(const int error){
-    for (size_t i = 0; i < POSSIBLE_ERRORS; i++)
-    {
-        if (ERROR_LOOKUP_TABLE[i].number == error){
-            return i;
-        }   
-    }
-
-    return ERROR_NOT_FOUND;
-}
 
 static int get_command(char** command_out, size_t* capacity){
     int current;                       
@@ -38,7 +22,7 @@ static int get_command(char** command_out, size_t* capacity){
             size_t new_size = *capacity * 2;
             char* tmp = realloc(*command_out, new_size);
 
-            if (tmp == NULL) return COMMAND_ALLOCATION_ERROR;
+            if (tmp == NULL) RETURN_ERRNO(COMMAND_ALLOCATION_ERROR);
 
             *command_out = tmp;
             *capacity = new_size;      
@@ -55,22 +39,20 @@ static int get_command(char** command_out, size_t* capacity){
 
 
 static int init(const int is_init) {
-    if (is_init == 1) {
-        if (
-            mount("proc",     "/proc", "proc",     0, NULL) == 0 && mount("sysfs",    "/sys",  "sysfs",    0, NULL) == 0  && \
-            mount("devtmpfs", "/dev",  "devtmpfs", 0, NULL) == 0
-        )  
-        {
-            setsid();
-            int fd = open("/dev/console", O_RDWR);
-            if (fd >= 0) { ioctl(fd, TIOCSCTTY, 0); dup2(fd, 0); dup2(fd, 1); dup2(fd, 2); }
-            return 1;
-        } else {
-            perror("Error mounting filesystem");
-            return 0;
-        
-        }
+    if (is_init != 1) return NO_ERROR;
+
+    if (
+        mount("proc",     "/proc", "proc",     0, NULL) == 0 && mount("sysfs",    "/sys",  "sysfs",    0, NULL) == 0  && \
+        mount("devtmpfs", "/dev",  "devtmpfs", 0, NULL) == 0
+    )
+    {
+        setsid();
+        int fd = open("/dev/console", O_RDWR);
+        if (fd >= 0) { ioctl(fd, TIOCSCTTY, 0); dup2(fd, 0); dup2(fd, 1); dup2(fd, 2); }
+        return NO_ERROR;
     }
+
+    RETURN_ERRNO(INIT_MOUNT_ERROR);
 }
 
 int main()
@@ -79,17 +61,11 @@ int main()
 
     int init_att = init(is_init);
 
-    if (init_att == 1){
+    if (init_att == NO_ERROR){
         size_t capacity = COMMAND_STRING_INITIAL_SIZE;
         char*  command = malloc(capacity);
         
-        if (command == NULL){
-            int error = get_error_index(COMMAND_ALLOCATION_ERROR);
-            
-            printf("Error: %s\n", ERROR_LOOKUP_TABLE[error].message);
-
-            return ERROR_LOOKUP_TABLE[error].number;
-        }
+        if (command == NULL) RETURN_ERRNO(COMMAND_ALLOCATION_ERROR);
 
 
         for (;;) {
@@ -100,13 +76,10 @@ int main()
                 break;                                  
             }
             
-            if (rc != NO_ERROR) {
-                int e = get_error_index(rc);
-                if (e == ERROR_NOT_FOUND) printf("Error: Unexpected unknown error.\n");
-                else                      printf("Error: %s\n", ERROR_LOOKUP_TABLE[e].message);
+            if (rc != NO_ERROR) {                        // already reported where it happened
                 if (is_init) continue;                   // PID 1 can't exit
                 free(command);
-                return (e == ERROR_NOT_FOUND) ? 1 : ERROR_LOOKUP_TABLE[e].number;
+                return rc;
             }
 
             printf("%s\n", command);                     // later: parse/execute here

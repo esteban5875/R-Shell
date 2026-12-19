@@ -40,13 +40,12 @@ static int compile_regex(TokenPattern* regex_table){
         regex_compilation = regcomp(&regex_table[i].re, regex_table[i].pattern, REG_EXTENDED);
 
         if (regex_compilation != 0){
-            perror("Error compiling regex.");
             free_regex(regex_table, i);
-            break;
+            RETURN_ERROR(LEXER_REGEX_ERROR);
         }
     }
     
-    return regex_compilation;
+    return NO_ERROR;
 }
 
 static const Token END_TOKEN = { NULL, 0, UNKNOWN };
@@ -76,8 +75,6 @@ int expect(const Token expected, const TokenStream* ts){
 
     if (current.data == NULL) return 0;
     if (current.type != expected.type) return 0;
-
-    /* A token with no text only has to match on type. */
     if (expected.data == NULL) return 1;
 
     return current.len == expected.len && strncmp(current.data, expected.data, expected.len) == 0;
@@ -98,8 +95,8 @@ int Lexer(char* data, TokenStream* tokenstream_out, TokenPattern* regex_table){
 
     int regex_compile = compile_regex(regex_table);
 
-    if (regex_compile != 0){
-        return LEXER_ERROR;
+    if (regex_compile != NO_ERROR){
+        return regex_compile;
     }
 
     char* token = strtok(data, " ");
@@ -108,9 +105,8 @@ int Lexer(char* data, TokenStream* tokenstream_out, TokenPattern* regex_table){
     Token* tokenstream = malloc(tokenstream_size);
 
     if(tokenstream == NULL){
-        perror("Error allocating token stream.");
         free_regex(regex_table, TABLE_SIZE);
-        return LEXER_ERROR;
+        RETURN_ERRNO(LEXER_ALLOCATION_ERROR);
     }
 
     while(token != NULL){
@@ -119,10 +115,9 @@ int Lexer(char* data, TokenStream* tokenstream_out, TokenPattern* regex_table){
             Token* tmp = realloc(tokenstream, tokenstream_size);
 
             if(tmp == NULL){
-                perror("Error reallocating token stream.");
                 free(tokenstream);
                 free_regex(regex_table, TABLE_SIZE);
-                return LEXER_ERROR;
+                RETURN_ERRNO(LEXER_ALLOCATION_ERROR);
             }
 
             tokenstream = tmp;
