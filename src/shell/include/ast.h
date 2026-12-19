@@ -18,6 +18,15 @@ typedef enum ValueType {
     VALUE_PATH
 } ValueType;
 
+typedef union {
+    int integer;
+    float floating_point;
+    char* string;
+    char character;
+    char* reference;
+    char* path;
+} AnyValueType;
+
 struct AST
 {
     enum {
@@ -31,22 +40,17 @@ struct AST
     union {
         struct AST_VALUE {
             ValueType type;
-            union {
-                int integer;
-                float floating_point;
-                char* string;
-                char character;
-                char* reference;
-                char* path;
-            } value_data;
+            AnyValueType data;
         } AST_VALUE;
 
         struct AST_COMMAND {
             bool is_builtin;
+
             union {
                 enum builtin_Names name_builtin;
                 char*              name_external;
             } name;
+
             struct AST_FLAG*   argv;
             size_t argc;
         } AST_COMMAND;
@@ -69,6 +73,12 @@ struct AST
     } data;
 };
 
-int  Parse(const Token* tokens, size_t count, AST* out);
+typedef struct {
+    AST    *nodes;      
+    size_t  count, cap;
+    size_t  pos;        
+    size_t  node_pos;   
+    bool    has_open;
+} Parser;
 
-void ast_free(AST* node);
+int Parse(const TokenStream* tokens, Parser* out);

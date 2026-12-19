@@ -77,12 +77,19 @@ int expect(const Token expected, const TokenStream* ts){
     if (current.data == NULL) return 0;
     if (current.type != expected.type) return 0;
 
-    if (expected.data != NULL){
-        return current.len == expected.len &&
-               strncmp(current.data, expected.data, expected.len) == 0;
+    if (expected.data != NULL){;
+        if (current.len == expected.len && strncmp(current.data, expected.data, expected.len) == 0){
+            advance(ts);
+            return 1;
+        }
+
+        else {
+            perror("Unexpected token.");
+            return 0;
+        }
     }
 
-    return 1;
+    return 0;
 }
 
 void free_tokenstream(TokenStream* ts){
