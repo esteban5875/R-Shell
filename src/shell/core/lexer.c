@@ -20,7 +20,7 @@ TokenPattern TokenTypes[] = {
     {PATH,       "^(~|[A-Za-z0-9_]*\\.[A-Za-z0-9_.-]*)",                 {0}},  
     {INT,        "^[0-9]+",                                              {0}},   
     {WORD,       "^[A-Za-z_][A-Za-z0-9_]*",                              {0}},   
-    {CHAR,       "^'([^'\\\\]|\\\\.)'",                                  {0}},   
+    {CHAR,       "^'([^'\\\\]|\\\\.)'",                                  {0}},
     {WHITESPACE, "^[ \t]+",                                              {0}}
 };
 
@@ -77,19 +77,10 @@ int expect(const Token expected, const TokenStream* ts){
     if (current.data == NULL) return 0;
     if (current.type != expected.type) return 0;
 
-    if (expected.data != NULL){;
-        if (current.len == expected.len && strncmp(current.data, expected.data, expected.len) == 0){
-            advance(ts);
-            return 1;
-        }
+    /* A token with no text only has to match on type. */
+    if (expected.data == NULL) return 1;
 
-        else {
-            perror("Unexpected token.");
-            return 0;
-        }
-    }
-
-    return 0;
+    return current.len == expected.len && strncmp(current.data, expected.data, expected.len) == 0;
 }
 
 void free_tokenstream(TokenStream* ts){

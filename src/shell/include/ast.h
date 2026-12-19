@@ -13,7 +13,6 @@ typedef enum ValueType {
     VALUE_INT,
     VALUE_FLOAT,
     VALUE_CHAR,
-    VALUE_STRING,
     VALUE_REFERENCE,
     VALUE_PATH
 } ValueType;
@@ -21,7 +20,6 @@ typedef enum ValueType {
 typedef union {
     int integer;
     float floating_point;
-    char* string;
     char character;
     char* reference;
     char* path;

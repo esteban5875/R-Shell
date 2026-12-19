@@ -188,6 +188,7 @@ int run_lexer_tests(void){
     LEXER_CASE("float",             "3.14",                 {"3.14", FLOAT});   
     LEXER_CASE("assign",            "export $HOME = 4",     {"export", WORD}, {"$HOME", REFERENCE}, {"=", ASSIGN}, {"4", INT});
     LEXER_CASE("char",              "'a'",                  {"'a'", CHAR});
+    LEXER_CASE("extra spaces",      "  ls   -l  ",          {"ls", WORD}, {"-l", FLAG});
     LEXER_CASE("unknown",           "@",                    {"@", UNKNOWN});
     failed += run_lexer_case("empty input", "", NULL, 0); total++;      
     LEXER_CASE("pipeline",          "ls -l | grep foo",

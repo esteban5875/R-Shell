@@ -9,7 +9,7 @@ static void ast_free(AST* node);
 
 int Parse(const TokenStream* tokens, Parser* out){
     for (out->pos = 0; out->pos < tokens->token_count; out->pos++){
-        if(!out->has_open && !tokens->expect_method*(WORD)){
+        if(!out->has_open && !tokens->expect_method(((Token) {NULL, 0, WORD}), tokens)){
             perror("Must start line with a command.");
             return 0;
         }
