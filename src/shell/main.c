@@ -64,10 +64,10 @@ static int init(const int is_init) {
             setsid();
             int fd = open("/dev/console", O_RDWR);
             if (fd >= 0) { ioctl(fd, TIOCSCTTY, 0); dup2(fd, 0); dup2(fd, 1); dup2(fd, 2); }
-            return 0;
+            return 1;
         } else {
             perror("Error mounting filesystem");
-            return 1;
+            return 0;
         
         }
     }
@@ -79,7 +79,7 @@ int main()
 
     int init_att = init(is_init);
 
-    if (init_att == 0){
+    if (init_att == 1){
         size_t capacity = COMMAND_STRING_INITIAL_SIZE;
         char*  command = malloc(capacity);
         
